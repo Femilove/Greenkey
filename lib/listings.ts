@@ -12,6 +12,8 @@ export const toProperty = (d: Lean): Property => ({
   image: d.image,
   images: d.images?.length ? d.images : [d.image],
   imageAlt: d.imageAlt || d.name,
+  video: d.video || undefined,
+  videoPublicId: d.videoPublicId || undefined,
   type: d.type,
   name: d.name,
   price: d.price,
@@ -195,6 +197,7 @@ export function parseListingInput(body: unknown) {
   // `images` is the full ordered list (first = cover); fall back to a single `image` for older clients.
   const images = (Array.isArray(b.images) ? b.images : [b.image]).map(str).filter(Boolean);
   const image = images[0] ?? "";
+  const videoPublicId = str(b.videoPublicId) || undefined; // checked against Cloudinary by the route
   const price = num(b.price);
   const discount = b.discount === undefined || b.discount === "" ? undefined : num(b.discount);
   const city = str(loc.city) as City;
@@ -213,7 +216,7 @@ export function parseListingInput(body: unknown) {
 
   return {
     data: {
-      name, type, image, images, price, discount, bedrooms, maxGuests,
+      name, type, image, images, price, discount, bedrooms, maxGuests, videoPublicId,
       imageAlt: str(b.imageAlt) || name,
       location: { city, area: str(loc.area) || undefined, address: str(loc.address) || undefined },
     },

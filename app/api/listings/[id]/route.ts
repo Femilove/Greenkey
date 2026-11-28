@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import connectDB from "@/lib/mongodb";
 import { getListing, parseListingInput } from "@/lib/listings";
+import { checkListingVideo, removeListingVideo } from "@/lib/listingVideo";
 import BlockedDate from "@/models/BlockedDate";
 import Booking from "@/models/Booking";
 import Listing from "@/models/Listing";
@@ -32,8 +33,19 @@ export async function PUT(req: Request, { params }: Ctx) {
   const { data, error } = parseListingInput(await req.json().catch(() => null));
   if (!data) return NextResponse.json({ error }, { status: 400 });
 
-  doc.set({ ...data, status: "pending" }); // edits go back through approval
+  // Video: keep the saved one, swap it for a new upload, or remove it.
+  const oldVideoId = doc.videoPublicId;
+  let video = doc.video;
+  if (!data.videoPublicId) video = undefined;
+  else if (data.videoPublicId !== oldVideoId) {
+    const checked = await checkListingVideo(data.videoPublicId);
+    if (!checked.url) return NextResponse.json({ error: checked.error }, { status: 400 });
+    video = checked.url;
+  }
+
+  doc.set({ ...data, video, status: "pending" }); // edits go back through approval
   await doc.save();
+  if (oldVideoId && oldVideoId !== data.videoPublicId) await removeListingVideo(oldVideoId);
   return NextResponse.json({ ok: true });
 }
 
@@ -83,5 +95,6 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   }
   await BlockedDate.deleteMany({ listing: doc._id });
   await doc.deleteOne();
+  await removeListingVideo(doc.videoPublicId);
   return NextResponse.json({ ok: true });
 }

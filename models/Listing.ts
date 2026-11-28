@@ -8,6 +8,8 @@ export interface IListing {
   image: string; // cover photo (always equals images[0] when images is set)
   images?: string[]; // all photos in order, cover first
   imageAlt?: string;
+  video?: string; // optional walkthrough video (Cloudinary URL)
+  videoPublicId?: string; // its Cloudinary id, used to check and delete it
   price: number;
   discount?: number; // percent
   location: { city: City; area?: string; address?: string };
@@ -24,6 +26,8 @@ const ListingSchema = new Schema<IListing>(
     image: { type: String, required: true },
     images: { type: [String], default: [] },
     imageAlt: String,
+    video: String,
+    videoPublicId: String,
     price: { type: Number, required: true, min: 1 },
     discount: { type: Number, min: 0, max: 90 },
     location: {

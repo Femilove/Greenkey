@@ -4,7 +4,12 @@ import PhotoGallery from "@/components/PhotoGallery";
 import BookingForm from "@/components/BookingForm";
 import { auth } from "@/auth";
 import { getListing } from "@/lib/listings";
-import { discountedPrice, formatNaira } from "@/types/property";
+import {
+  discountedPrice,
+  formatNaira,
+  videoPosterUrl,
+  videoSources,
+} from "@/types/property";
 import type { Metadata } from "next";
 
 export async function generateMetadata({
@@ -46,7 +51,12 @@ export default async function ListingPage({
       <Link href="/homes" className="listing-back">
         ← Back to homes
       </Link>
-      <PhotoGallery images={images?.length ? images : [image]} alt={imageAlt} />
+      <PhotoGallery
+        images={images?.length ? images : [image]}
+        alt={imageAlt}
+        videoSources={property.video ? videoSources(property.video) : undefined}
+        poster={property.video ? videoPosterUrl(property.video) : undefined}
+      />
       <h1>{name}</h1>
       <p className="listing-meta">
         {type} · {[location.area, location.city].filter(Boolean).join(", ")}

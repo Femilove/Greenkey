@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import connectDB from "@/lib/mongodb";
 import { parseListingInput, searchListings } from "@/lib/listings";
+import { checkListingVideo } from "@/lib/listingVideo";
 import Listing from "@/models/Listing";
 import { cityFromSlug, type ListingStatus } from "@/types/property";
 
@@ -44,8 +45,15 @@ export async function POST(req: Request) {
   const { data, error } = parseListingInput(await req.json().catch(() => null));
   if (!data) return NextResponse.json({ error }, { status: 400 });
 
+  let video: string | undefined;
+  if (data.videoPublicId) {
+    const checked = await checkListingVideo(data.videoPublicId);
+    if (!checked.url) return NextResponse.json({ error: checked.error }, { status: 400 });
+    video = checked.url;
+  }
+
   await connectDB();
   // New listings wait for approval before appearing on the public site.
-  const listing = await Listing.create({ ...data, owner: session.user.id, status: "pending" });
+  const listing = await Listing.create({ ...data, video, owner: session.user.id, status: "pending" });
   return NextResponse.json({ id: String(listing._id), status: listing.status }, { status: 201 });
 }

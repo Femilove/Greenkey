@@ -677,3 +677,34 @@ h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.12; }
   .admin-owner-rate, .owner-rate-form { align-items: flex-start; justify-content: flex-start; }
   .owner-rate-form p { text-align: left; }
 }
+
+/* ---- Listing video: owner form + guest page ---- */
+.listing-form-video { margin-top: 18px; }
+.listing-form-video-preview { max-width: 420px; margin: 0 0 12px; }
+.listing-form-video-preview video { display: block; width: 100%; max-height: 260px; background: #000; border: 1px solid #d9e1e8; }
+.listing-form-video-remove { margin-top: 6px; padding: 0; color: #a13f31; background: none; border: 0; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.listing-form-video-remove:hover { text-decoration: underline; }
+.listing-video { display: block; width: 100%; max-height: 520px; margin: 0 0 24px; background: #000; border-radius: 10px; }
+.listing-page .photo-gallery video.photo-gallery-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 520px; margin: 0; background: #000; object-fit: contain; }
+.photo-gallery-count-top { top: 12px; bottom: auto; }
+
+/* ---- Admin: all bookings ---- */
+.admin-booking-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.admin-booking-tabs a { padding: 8px 14px; color: #315f39; background: #fff; border: 1px solid #d9e1e8; border-radius: 999px; font-size: .86rem; font-weight: 700; text-decoration: none; }
+.admin-booking-tabs a.active { color: #fff; background: #5f815d; border-color: #5f815d; }
+.admin-booking-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; }
+.admin-booking-search input[name="q"] { flex: 1; min-width: 220px; max-width: 420px; padding: 9px 12px; border: 1px solid #c8d2da; font: inherit; }
+.admin-booking-search button { padding: 9px 16px; color: #fff; background: #5f815d; border: 0; font-weight: 700; cursor: pointer; }
+.admin-booking-search a { color: #52616b; font-size: .86rem; }
+.admin-booking-list { background: #fff; border: 1px solid #d9e1e8; padding: 0 18px; }
+.admin-booking-row { display: grid; grid-template-columns: 1.4fr 1.1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid #e6ecef; }
+.admin-booking-row:first-child { border-top: 0; }
+.admin-booking-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.admin-booking-main span { overflow-wrap: anywhere; font-size: .84rem; color: #52616b; }
+.admin-booking-ref { max-width: 190px; overflow-wrap: anywhere; font-size: .72rem; color: #7a8791; text-align: right; }
+.admin-booking-pill-bad { background: #fbece9; color: #a13f31; }
+@media (max-width: 760px) {
+  .admin-booking-row { grid-template-columns: 1fr; }
+  .admin-booking-row .owner-booking-side { align-items: flex-start; }
+  .admin-booking-ref { text-align: left; }
+}

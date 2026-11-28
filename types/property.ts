@@ -12,6 +12,28 @@ export interface PropertyLocation {
 }
 
 export const MAX_PHOTOS = 10;
+export const MAX_VIDEO_MB = 40; // Cloudinary's free plan can only process videos up to 40 MB
+export const VIDEO_FOLDER = "avenir-listing-videos";
+
+/**
+ * The ways a browser can play the video, best first. The original file plays at once in most
+ * browsers; if one can't play it (for example an iPhone video in Chrome), it falls back to a
+ * copy Cloudinary converts to widely supported MP4 (H.264).
+ */
+export const videoSources = (url: string) => {
+  const ext = (url.match(/\.([a-z0-9]+)$/i)?.[1] ?? "mp4").toLowerCase();
+  const type = ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "video/mp4";
+  return [
+    { src: url, type },
+    {
+      src: url.replace("/video/upload/", "/video/upload/vc_h264,q_auto/").replace(/\.[a-z0-9]+$/i, ".mp4"),
+      type: "video/mp4",
+    },
+  ];
+};
+/** A still picture from the start of the video, shown before it plays. */
+export const videoPosterUrl = (url: string) =>
+  url.replace("/video/upload/", "/video/upload/so_0/").replace(/\.[a-z0-9]+$/i, ".jpg");
 
 export type ListingStatus = "pending" | "approved" | "rejected";
 
@@ -20,6 +42,8 @@ export interface Property {
   image: string; // the cover photo: the first one the owner uploaded
   images?: string[]; // every photo in order, cover first (listing page gallery)
   imageAlt: string;
+  video?: string; // optional walkthrough video
+  videoPublicId?: string;
   type: string;
   name: string;
   price: number;

@@ -77,6 +77,13 @@ export default async function AdminReviewPage({
                   {l.bedrooms} bed · sleeps {l.maxGuests} · by {l.ownerEmail} ·
                   submitted {shortDate(l.createdAt)}
                 </p>
+                {l.video && (
+                  <p className="review-meta">
+                    <a href={l.video} target="_blank" rel="noreferrer">
+                      Watch video
+                    </a>
+                  </p>
+                )}
               </div>
               <ReviewActions id={l.id} status={status} />
             </article>

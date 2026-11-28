@@ -2,7 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
-import { CITIES, MAX_PHOTOS, type Property } from "@/types/property";
+import {
+  CITIES,
+  MAX_PHOTOS,
+  MAX_VIDEO_MB,
+  videoSources,
+  type Property,
+} from "@/types/property";
 
 interface Props {
   commissionPercent?: number; // Avenir's cut, shown so owners know what they will earn
@@ -45,6 +51,81 @@ export default function ListingForm({
   const [pending, setPending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const [videoUrl, setVideoUrl] = useState(initial?.video ?? "");
+  const [videoId, setVideoId] = useState(initial?.videoPublicId ?? "");
+  const [videoProgress, setVideoProgress] = useState<number | null>(null); // null = not uploading
+  const [videoError, setVideoError] = useState("");
+
+  // Videos are too big to pass through this site, so the browser sends them straight to Cloudinary
+  // using a short-lived signed permission from /api/upload/video-signature.
+  async function handleVideoChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setVideoError("");
+    if (!/^video\/(mp4|quicktime|webm)$/.test(file.type))
+      return setVideoError("Use an MP4, MOV or WEBM video.");
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024)
+      return setVideoError(`Video must be under ${MAX_VIDEO_MB}MB.`);
+
+    setVideoProgress(0);
+    try {
+      const sigRes = await fetch("/api/upload/video-signature", {
+        method: "POST",
+      });
+      const sig = await sigRes.json().catch(() => null);
+      if (!sigRes.ok)
+        throw new Error(sig?.error ?? "Could not start the upload.");
+
+      const result = await new Promise<{
+        public_id: string;
+        secure_url: string;
+      }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(
+          "POST",
+          `https://api.cloudinary.com/v1_1/${sig.cloudName}/video/upload`,
+        );
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable)
+            setVideoProgress(Math.round((ev.loaded / ev.total) * 100));
+        };
+        xhr.onload = () => {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+            else reject(new Error(data?.error?.message ?? "Upload failed."));
+          } catch {
+            reject(new Error("Upload failed."));
+          }
+        };
+        xhr.onerror = () =>
+          reject(
+            new Error("Upload failed. Check your connection and try again."),
+          );
+        const form = new FormData();
+        form.append("file", file);
+        form.append("api_key", sig.apiKey);
+        form.append("timestamp", String(sig.timestamp));
+        form.append("signature", sig.signature);
+        form.append("folder", sig.folder);
+        form.append("allowed_formats", sig.allowed_formats);
+        xhr.send(form);
+      });
+      setVideoId(result.public_id);
+      setVideoUrl(result.secure_url);
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setVideoProgress(null);
+    }
+  }
+
+  const removeVideo = () => {
+    setVideoUrl("");
+    setVideoId("");
+  };
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -110,6 +191,7 @@ export default function ListingForm({
       bedrooms: Number(bedrooms),
       maxGuests: Number(maxGuests),
       location: { city, area, address },
+      videoPublicId: videoId || undefined,
     };
 
     try {
@@ -182,7 +264,7 @@ export default function ListingForm({
           />
         </label>
 
-        {commissionPercent ? (
+        {commissionPercent !== undefined ? (
           <p className="owner-fee-notice listing-form-wide">
             Avenir keeps {commissionPercent}% of each booking's stay price.
             Guests pay the payment processing fee on top, so you receive{" "}
@@ -326,6 +408,55 @@ export default function ListingForm({
         {uploadError && <p className="listing-form-error">{uploadError}</p>}
       </div>
 
+      <div className="listing-form-photo listing-form-video">
+        <span className="listing-form-photo-label">
+          Video <span className="listing-form-optional">(optional)</span>
+        </span>
+
+        {videoUrl && videoProgress === null && (
+          <div className="listing-form-video-preview">
+            <video controls preload="metadata" playsInline key={videoUrl}>
+              {videoSources(videoUrl).map((s) => (
+                <source key={s.src} src={s.src} type={s.type} />
+              ))}
+            </video>
+            <button
+              type="button"
+              className="listing-form-video-remove"
+              onClick={removeVideo}
+            >
+              Remove video
+            </button>
+          </div>
+        )}
+
+        <input
+          ref={videoInputRef}
+          type="file"
+          accept="video/mp4,video/quicktime,video/webm"
+          hidden
+          onChange={handleVideoChange}
+        />
+        <button
+          type="button"
+          className="listing-form-upload-button"
+          disabled={videoProgress !== null}
+          onClick={() => videoInputRef.current?.click()}
+        >
+          {videoProgress !== null
+            ? `Uploading video… ${videoProgress}%`
+            : videoUrl
+              ? "Replace video"
+              : "Upload a video"}
+        </button>
+        <span className="listing-form-hint">
+          One video per listing. MP4, MOV or WEBM, up to {MAX_VIDEO_MB}MB (about
+          30 to 60 seconds of phone video).
+        </span>
+
+        {videoError && <p className="listing-form-error">{videoError}</p>}
+      </div>
+
       <p className="listing-form-note">
         {mode === "create"
           ? "New listings need admin approval before they're visible to guests."
@@ -339,7 +470,10 @@ export default function ListingForm({
       )}
 
       <div className="listing-form-actions">
-        <button type="submit" disabled={pending || uploading}>
+        <button
+          type="submit"
+          disabled={pending || uploading || videoProgress !== null}
+        >
           {pending
             ? "Saving…"
             : mode === "create"
